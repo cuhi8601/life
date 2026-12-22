@@ -855,6 +855,60 @@
       border-top: 1px solid var(--border);
     }
 
+    .ai-panel {
+      background: linear-gradient(180deg, #fcf9f2 0%, #f4ede0 100%);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--bronze);
+      border-radius: 8px;
+      padding: 16px;
+      margin-top: 16px;
+    }
+
+    .ai-panel h3 {
+      margin: 0 0 8px;
+      font-family: "Noto Serif TC", serif;
+      font-size: 1.04rem;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .ai-result-box {
+      margin-top: 12px;
+      padding: 14px 16px;
+      background: #fffdf9;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.93rem;
+      line-height: 1.75;
+      color: var(--ink);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .ai-result-box.error {
+      border-color: #d99b93;
+      background: var(--cinnabar-soft);
+      color: var(--cinnabar);
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ink-muted);
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .status-dot.saved {
+      background: var(--jade);
+    }
+
     .ys-pill {
       display: inline-flex;
       align-items: center;
@@ -879,7 +933,7 @@
       <nav class="nav-tabs" aria-label="功能切換">
         <button class="tab-btn active" data-tab="divine">起卦與排盤</button>
         <button class="tab-btn" data-tab="flow">起卦流程圖與口訣</button>
-        <button class="tab-btn" data-tab="gem">配合 Gem 深度解卦</button>
+        <button class="tab-btn" data-tab="gem">技能與 API 設定</button>
       </nav>
     </header>
 
@@ -1044,10 +1098,29 @@
           <ul class="analysis-list" id="plainList"></ul>
         </div>
 
-        <!-- Copy to Gem -->
-        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-top:16px;">
-          <p class="hint" style="margin:0;">※ 以上為規則引擎結構化初判。若要結合複雜背景做更深入解讀，請複製完整卦盤貼到您的「文王卦專用 Gem」。</p>
-          <button type="button" class="btn btn-ink" id="btnCopyPrompt">一鍵複製完整卦盤（貼給 Gem）</button>
+        <!-- Copy to @文王卦 Skill & Optional Direct Gemini API -->
+        <div class="ai-panel">
+          <h3>
+            <span>深入解卦：一鍵複製給 <code>@文王卦</code> 技能，或直連個人 API</span>
+            <span style="font-size:0.78rem; font-family:'Noto Sans TC',sans-serif; font-weight:500; color:var(--ink-soft);">
+              <span class="status-dot" id="keyStatusDot"></span><span id="keyStatusText">尚未設定 API Key</span>
+            </span>
+          </h3>
+          <p class="hint" style="margin:0 0 12px;">
+            ※ 以上為規則引擎結構化初判。若想結合複雜背景深入解讀，可直接複製卦盤貼進 Gemini <strong><code>@文王卦</code> 技能</strong>（免金鑰、最省心）；或在下方填入您自己的 Gemini API Key 直接在網頁解卦。<strong>金鑰僅存於您本機瀏覽器 <code>localStorage</code>，不會上傳至 GitHub，別人開啟網址也不會動到您的額度。</strong>
+          </p>
+          <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <button type="button" class="btn btn-ink" id="btnCopyPrompt">一鍵複製完整卦盤（貼到 @文王卦）</button>
+            <button type="button" class="btn btn-primary" id="btnCallAI">呼叫 Gemini API 深度解卦</button>
+            <button type="button" class="btn btn-sm" id="btnGoApiTab">設定 / 清除 API Key</button>
+          </div>
+          <div id="aiResultWrap" class="hidden">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; flex-wrap:wrap; gap:8px;">
+              <span class="hint" style="margin:0; font-weight:600; color:var(--bronze);" id="aiModelUsed">AI 深度解卦結果</span>
+              <button type="button" class="btn btn-sm" id="btnCopyAiResult">複製 AI 解卦內容</button>
+            </div>
+            <div class="ai-result-box" id="aiResultBox"></div>
+          </div>
         </div>
       </section>
     </main>
@@ -1142,18 +1215,46 @@
       </div>
     </section>
 
-    <!-- TAB 3: Gem Prompt Preview -->
+    <!-- TAB 3: Skill & Optional Local API Settings -->
     <section id="tab-gem" class="hidden">
       <div class="card">
-        <h2 class="card-title"><span class="step-badge">合</span>配合 Gemini「文王卦專用 Gem」使用方式</h2>
+        <h2 class="card-title"><span class="step-badge">合</span>配合 Gemini「@文王卦」技能使用（免 API Key）</h2>
         <p style="font-size:0.92rem; color:var(--ink-soft); margin-top:0;">
-          這個網頁負責<strong>100% 精準的節氣干支、旬空換算與六爻裝卦</strong>，避免 AI 自己排盤算錯；當你想針對複雜情境深入討論細節時，直接把下方產生的卦盤文字複製貼進您的「文王卦 Gem」即可。
+          這個網頁負責<strong>精準的節氣干支、旬空換算與六爻裝卦</strong>，避免 AI 自己排盤算錯。排完盤後把下方文字複製起來，到 Gemini 對話框輸入 <strong><code>@文王卦</code></strong> 並貼上送出即可深入解卦（完全不需設定金鑰）。
         </p>
-        <label class="field-label" for="promptOutput">目前卦盤的 Gem 提問詞（排盤後自動更新）</label>
-        <textarea id="promptOutput" class="prompt-preview" readonly placeholder="請先在「起卦與排盤」分頁完成六爻並點擊「排盤與解析」，這裡就會自動產生可貼給 Gem 的完整資料。"></textarea>
+        <label class="field-label" for="promptOutput">目前卦盤提問詞（排盤後自動更新）</label>
+        <textarea id="promptOutput" class="prompt-preview" readonly placeholder="請先在「起卦與排盤」分頁完成六爻並點擊「排盤與解析」，這裡就會自動產生可貼到 @文王卦 技能的完整資料。"></textarea>
         <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-primary" id="btnCopyPromptTab">複製提問詞</button>
+          <button type="button" class="btn btn-ink" id="btnCopyPromptTab">一鍵複製提問詞（貼到 @文王卦）</button>
           <button type="button" class="btn" id="btnBackToDivine">返回起卦排盤</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title"><span class="step-badge">鑰</span>選填：自填 Gemini API Key（僅存於本機瀏覽器）</h2>
+        <p style="font-size:0.9rem; color:var(--ink-soft); margin-top:0;">
+          設定後，即可直接在排盤結果下方按下「呼叫 Gemini API 深度解卦」，系統會自動帶入《增刪卜易》的 <code>system_instruction</code>。
+          <strong>金鑰只會保存在您這台裝置的瀏覽器 <code>localStorage</code>，絕不會寫入 GitHub 原始碼，別人開啟網址時欄位為空白，不會動到您的額度。</strong>
+        </p>
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="apiKeyInput">Gemini API Key（Google AI Studio 申請）</label>
+            <input type="password" id="apiKeyInput" autocomplete="off" placeholder="AIza..." />
+            <p class="hint">可至 Google AI Studio 申請免費層 API Key；若使用公用電腦，用畢請點「清除金鑰」。</p>
+          </div>
+          <div>
+            <label class="field-label" for="apiModelSelect">模型選擇</label>
+            <select id="apiModelSelect">
+              <option value="gemini-2.5-flash">gemini-2.5-flash（快速、省額度，推薦）</option>
+              <option value="gemini-2.5-pro">gemini-2.5-pro（推理較深、耗額度較高）</option>
+            </select>
+            <p class="hint">預設使用 Flash 模型，速度最快且適合日常解卦。</p>
+          </div>
+        </div>
+        <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <button type="button" class="btn btn-primary" id="btnSaveKey">儲存至本機瀏覽器</button>
+          <button type="button" class="btn" id="btnClearKey">清除金鑰</button>
+          <span class="hint" id="apiKeyTabStatus" style="margin:0;"></span>
         </div>
       </div>
     </section>
@@ -1455,12 +1556,55 @@
         return { rel: "世爻", reason: "尚未偵測到特定分類關鍵字，暫以「世爻」看整體處境；您也可手動指定六親。" };
       }
 
+      /* ===================== AI SYSTEM INSTRUCTION ===================== */
+      const GEMINI_SYSTEM_INSTRUCTION = `你是專精《增刪卜易》體系的文王卦（六爻納甲）解卦顧問。請嚴格遵守以下規則：
+
+【核心原則與學派鎖定】
+1. 統一以《增刪卜易》（野鶴老人派）邏輯為基準，不混用八字、梅花易數、奇門遁甲或塔羅等其他系統。
+2. 硬幣起卦固定規則（人頭面＝正，數字面＝背；由下往上為初爻至上爻）：
+   - 三正＝老陽 ○（動爻，陽變陰）
+   - 兩背一正＝少陽（靜爻，陽）
+   - 兩正一背＝少陰（靜爻，陰）
+   - 三背＝老陰 ×（動爻，陰變陽）
+3. 時間規則：23:00–23:59（晚子時）採「換日」，日辰干支進位至隔日。
+4. 防錯核對：先確認並簡要複誦「本卦／變卦、月建、日辰、空亡、用神」無誤後再開始解卦。
+
+【固定輸出結構（先傳統專業，再白話實用）】
+一、傳統專業解析
+1. 定盤與用神：確認本卦／變卦、八宮屬性（含是否六沖／六合）、世應位置，並判斷使用者填寫的用神是否妥當（若需調整請直說原因）。
+2. 日月建旺衰：依序分析月建與日辰對用神與世爻的生扶剋合，標明旺相休囚、月破、旬空、暗動、日沖／日合或入墓狀態。
+3. 動變生剋與伏神：逐一拆解動爻、變爻（回頭生剋、化進神／退神、合絆／沖散）與原神／忌神／仇神；若用神不上卦，明確論斷飛神與伏神關係。
+4. 應期判斷：依出空、填實、沖空、合破、逢沖／逢合等原則，提出合理的時間節點範圍。
+
+二、白話實用解讀
+1. 一句話結論：直接點出目前局勢偏有利、偏保守或變數多。
+2. 關鍵助力與風險：把上述卦象翻譯成現實生活中「幫得上忙的因素」與「最需要注意的阻礙」。
+3. 具體行動建議：給出 2–3 項可立即執行的務實做法與觀察重點。
+
+【語氣與邊界】
+- 專業段條理嚴謹、術語準確；白話段溫暖理性、務實不玄虛。
+- 不做絕對化的宿命式鐵口直斷；若涉及重大醫療、法律或大額投資決策，簡短提醒以專業判斷與風險控管為準。`;
+
+      const LS_API_KEY = "wenwang_gua_gemini_api_key";
+      const LS_API_MODEL = "wenwang_gua_gemini_model";
+
       /* ===================== STATE ===================== */
       let state = {
         mode: "manual", // "manual" | "auto"
         tosses: [null, null, null, null, null, null], // index 0 = 初爻 .. index 5 = 上爻
-        lastResult: null
+        lastResult: null,
+        lastAiText: ""
       };
+
+      function safeGetStorage(k) {
+        try { return window.localStorage.getItem(k) || ""; } catch (e) { return ""; }
+      }
+      function safeSetStorage(k, v) {
+        try { window.localStorage.setItem(k, v); return true; } catch (e) { return false; }
+      }
+      function safeRemoveStorage(k) {
+        try { window.localStorage.removeItem(k); return true; } catch (e) { return false; }
+      }
 
       /* ===================== DOM REFS ===================== */
       const el = (id) => document.getElementById(id);
@@ -1922,6 +2066,10 @@
 
         el("promptOutput").value = promptText;
         state.lastResult = { promptText, baseInfo, pillars };
+        state.lastAiText = "";
+        el("aiResultWrap").classList.add("hidden");
+        el("aiResultBox").textContent = "";
+        el("aiResultBox").classList.remove("error");
 
         el("resultSection").classList.remove("hidden");
         el("resultSection").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1978,7 +2126,7 @@
       el("btnCopyPrayer").addEventListener("click", () => copyText(el("prayerPreview").textContent, "已複製默唸口訣"));
       el("btnCopyPrompt").addEventListener("click", () => {
         if (!el("promptOutput").value) { showToast("請先完成排盤"); return; }
-        copyText(el("promptOutput").value, "已複製完整卦盤，可直接貼給 Gem");
+        copyText(el("promptOutput").value, "已複製完整卦盤，可直接貼到 @文王卦 技能");
       });
       el("btnCopyPromptTab").addEventListener("click", () => {
         if (!el("promptOutput").value) { showToast("尚未產生卦盤資料"); return; }
@@ -1986,11 +2134,123 @@
       });
       el("btnBackToDivine").addEventListener("click", () => switchTab("divine"));
 
+      function refreshKeyUI() {
+        const key = safeGetStorage(LS_API_KEY);
+        const model = safeGetStorage(LS_API_MODEL) || "gemini-2.5-flash";
+        el("apiModelSelect").value = model;
+        if (el("apiKeyInput").value === "" && key) {
+          el("apiKeyInput").value = key;
+        }
+        const dot = el("keyStatusDot");
+        const txt = el("keyStatusText");
+        const tabTxt = el("apiKeyTabStatus");
+        if (key) {
+          dot.classList.add("saved");
+          const masked = key.length > 8 ? `${key.slice(0, 4)}…${key.slice(-4)}` : "已設定";
+          txt.textContent = `已存本機金鑰（${masked}）`;
+          tabTxt.textContent = `目前狀態：已儲存至本機（${masked}，模型：${model}）`;
+        } else {
+          dot.classList.remove("saved");
+          txt.textContent = "尚未設定 API Key（僅存本機）";
+          tabTxt.textContent = "目前狀態：未儲存金鑰（可隨時貼入，或直接使用 @文王卦 技能）";
+        }
+      }
+
+      async function callGeminiAI() {
+        if (!state.lastResult || !state.lastResult.promptText) {
+          showToast("請先完成排盤與解析");
+          return;
+        }
+        const key = (safeGetStorage(LS_API_KEY) || el("apiKeyInput").value.trim());
+        if (!key) {
+          showToast("請先到「技能與 API 設定」填入您的 Gemini API Key");
+          switchTab("gem");
+          el("apiKeyInput").focus();
+          return;
+        }
+        const model = safeGetStorage(LS_API_MODEL) || el("apiModelSelect").value || "gemini-2.5-flash";
+        const btn = el("btnCallAI");
+        const wrap = el("aiResultWrap");
+        const box = el("aiResultBox");
+        const label = el("aiModelUsed");
+
+        btn.disabled = true;
+        btn.textContent = "正在請 AI 深入解卦…";
+        wrap.classList.remove("hidden");
+        box.classList.remove("error");
+        box.textContent = "連線至 Gemini API 分析卦盤中，請稍候…";
+        label.textContent = `AI 深度解卦（${model}）`;
+
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              system_instruction: { parts: [{ text: GEMINI_SYSTEM_INSTRUCTION }] },
+              contents: [{ role: "user", parts: [{ text: state.lastResult.promptText }] }],
+              generationConfig: { temperature: 0.4 }
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            const errMsg = (data && data.error && data.error.message) ? data.error.message : `HTTP ${res.status}`;
+            throw new Error(errMsg);
+          }
+          const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
+          const text = Array.isArray(parts) ? parts.map((p) => p.text || "").join("").trim() : "";
+          if (!text) throw new Error("API 未回傳文字內容，請稍後再試。");
+          state.lastAiText = text;
+          box.textContent = text;
+          showToast("AI 深度解卦完成");
+        } catch (err) {
+          box.classList.add("error");
+          box.textContent = `無法取得 AI 解卦結果：${err && err.message ? err.message : "網路或金鑰錯誤"}
+請確認 API Key 是否正確、是否仍有可用額度，或改點「一鍵複製完整卦盤」貼到 @文王卦 技能使用。`;
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "呼叫 Gemini API 深度解卦";
+        }
+      }
+
+      el("btnGoApiTab").addEventListener("click", () => {
+        switchTab("gem");
+        el("apiKeyInput").focus();
+      });
+      el("btnCallAI").addEventListener("click", callGeminiAI);
+      el("btnCopyAiResult").addEventListener("click", () => {
+        if (!state.lastAiText) { showToast("目前沒有可複製的 AI 解卦內容"); return; }
+        copyText(state.lastAiText, "已複製 AI 解卦內容");
+      });
+      el("btnSaveKey").addEventListener("click", () => {
+        const k = el("apiKeyInput").value.trim();
+        const m = el("apiModelSelect").value;
+        if (!k) { showToast("請先輸入 Gemini API Key"); return; }
+        safeSetStorage(LS_API_KEY, k);
+        safeSetStorage(LS_API_MODEL, m);
+        refreshKeyUI();
+        showToast("已將金鑰儲存至本機瀏覽器");
+      });
+      el("btnClearKey").addEventListener("click", () => {
+        safeRemoveStorage(LS_API_KEY);
+        safeRemoveStorage(LS_API_MODEL);
+        el("apiKeyInput").value = "";
+        refreshKeyUI();
+        showToast("已清除本機金鑰");
+      });
+      el("apiModelSelect").addEventListener("change", () => {
+        if (safeGetStorage(LS_API_KEY)) {
+          safeSetStorage(LS_API_MODEL, el("apiModelSelect").value);
+          refreshKeyUI();
+        }
+      });
+
       /* ===================== INIT ===================== */
       setNowTime();
       getEffectiveYongShen();
       updatePrayerUI();
       renderTossList();
+      refreshKeyUI();
     })();
   </script>
 </body>
